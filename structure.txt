@@ -1,0 +1,143 @@
+raft-kv/
+│
+├── CMakeLists.txt
+├── Dockerfile
+├── docker-compose.yml
+├── README.md
+├── .gitignore
+│
+├── proto/
+│   └── raft.proto
+│
+├── include/
+│   │
+│   ├── raft/
+│   │   ├── raft_node.hpp
+│   │   ├── raft_state.hpp
+│   │   ├── raft_log.hpp
+│   │   ├── election.hpp
+│   │   ├── replication.hpp
+│   │   └── heartbeat.hpp
+│   │
+│   ├── kv/
+│   │   ├── kv_store.hpp
+│   │   ├── kv_service.hpp
+│   │   └── kv_types.hpp
+│   │
+│   ├── storage/
+│   │   ├── persistent_storage.hpp
+│   │   ├── log_storage.hpp
+│   │   └── state_storage.hpp
+│   │
+│   ├── network/
+│   │   ├── grpc_server.hpp
+│   │   ├── grpc_client.hpp
+│   │   └── peer_connection.hpp
+│   │
+│   ├── api/
+│   │   ├── http_server.hpp
+│   │   ├── chaos_api.hpp
+│   │   ├── state_api.hpp
+│   │   └── health_api.hpp
+│   │
+│   ├── events/
+│   │   ├── event.hpp
+│   │   ├── event_types.hpp
+│   │   └── event_publisher.hpp
+│   │
+│   ├── cluster/
+│   │   ├── cluster.hpp
+│   │   ├── node_config.hpp
+│   │   └── network_partition.hpp
+│   │
+│   └── common/
+│       ├── config.hpp
+│       ├── logger.hpp
+│       └── types.hpp
+│
+├── src/
+│   │
+│   ├── main.cpp
+│   │
+│   ├── raft/
+│   │   ├── raft_node.cpp
+│   │   ├── raft_state.cpp
+│   │   ├── raft_log.cpp
+│   │   ├── election.cpp
+│   │   ├── replication.cpp
+│   │   └── heartbeat.cpp
+│   │
+│   ├── kv/
+│   │   ├── kv_store.cpp
+│   │   └── kv_service.cpp
+│   │
+│   ├── storage/
+│   │   ├── persistent_storage.cpp
+│   │   ├── log_storage.cpp
+│   │   └── state_storage.cpp
+│   │
+│   ├── network/
+│   │   ├── grpc_server.cpp
+│   │   ├── grpc_client.cpp
+│   │   └── peer_connection.cpp
+│   │
+│   ├── api/
+│   │   ├── http_server.cpp
+│   │   ├── chaos_api.cpp
+│   │   ├── state_api.cpp
+│   │   └── health_api.cpp
+│   │
+│   ├── events/
+│   │   ├── event.cpp
+│   │   └── event_publisher.cpp
+│   │
+│   ├── cluster/
+│   │   ├── cluster.cpp
+│   │   └── network_partition.cpp
+│   │
+│   └── common/
+│       ├── config.cpp
+│       └── logger.cpp
+│
+├── tests/
+│   │
+│   ├── unit/
+│   │   ├── raft_log_test.cpp
+│   │   ├── election_test.cpp
+│   │   ├── replication_test.cpp
+│   │   ├── kv_store_test.cpp
+│   │   └── storage_test.cpp
+│   │
+│   ├── integration/
+│   │   ├── cluster_test.cpp
+│   │   ├── leader_failure_test.cpp
+│   │   ├── node_restart_test.cpp
+│   │   ├── network_partition_test.cpp
+│   │   └── kv_api_test.cpp
+│   │
+│   └── chaos/
+│       ├── random_failure_test.cpp
+│       ├── consistency_test.cpp
+│       └── raft_invariants_test.cpp
+│
+├── config/
+│   ├── node1.yaml
+│   ├── node2.yaml
+│   ├── node3.yaml
+│   ├── node4.yaml
+│   └── node5.yaml
+│
+├── scripts/
+│   ├── start_cluster.sh
+│   ├── stop_cluster.sh
+│   └── clean_data.sh
+│
+├── data/
+│   └── .gitkeep
+│
+└── docs/
+    ├── architecture.md
+    ├── raft_algorithm.md
+    ├── grpc_protocol.md
+    ├── storage.md
+    └── api.md

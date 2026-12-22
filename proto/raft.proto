@@ -1,0 +1,177 @@
+
+syntax = "proto3";
+
+package raft;
+
+option optimize_for = SPEED;
+
+// ============================================================
+// ENUMS
+// ============================================================
+
+// Raft node roles.
+
+enum NodeRole {
+    NODE_ROLE_UNSPECIFIED = 0;
+
+    FOLLOWER = 1;
+
+    CANDIDATE = 2;
+
+    LEADER = 3;
+}
+
+
+// Types of operations stored in the Raft log.
+
+enum EntryType {
+    ENTRY_TYPE_UNSPECIFIED = 0;
+
+    NO_OP = 1;
+
+    PUT = 2;
+
+    DELETE = 3;
+}
+
+
+// ============================================================
+// LOG ENTRY
+// ============================================================
+
+// One entry in the replicated Raft log.
+
+message LogEntry {
+
+    // Position of the entry in the log.
+    uint64 index = 1;
+
+    // Term in which the entry was created.
+    uint64 term = 2;
+
+    // Operation type.
+    EntryType type = 3;
+
+    // Key of the KV operation.
+    string key = 4;
+
+    // Value of the KV operation.
+    bytes value = 5;
+}
+
+
+// ============================================================
+// REQUEST VOTE
+// ============================================================
+
+// Sent by a candidate to request a vote.
+
+message RequestVoteRequest {
+
+    // Candidate's current term.
+    uint64 term = 1;
+
+    // Candidate node identifier.
+    string candidate_id = 2;
+
+    // Index of candidate's last log entry.
+    uint64 last_log_index = 3;
+
+    // Term of candidate's last log entry.
+    uint64 last_log_term = 4;
+}
+
+
+// ============================================================
+// REQUEST VOTE RESPONSE
+// ============================================================
+
+// Response to a vote request.
+
+message RequestVoteResponse {
+
+    // Responding node's current term.
+    uint64 term = 1;
+
+    // Whether the vote was granted.
+    bool vote_granted = 2;
+
+    // Responding node identifier.
+    string node_id = 3;
+}
+
+
+// ============================================================
+// APPEND ENTRIES
+// ============================================================
+
+// Sent by the leader to replicate log entries
+// or send an empty heartbeat.
+
+message AppendEntriesRequest {
+
+    // Leader's current term.
+    uint64 term = 1;
+
+    // Leader node identifier.
+    string leader_id = 2;
+
+    // Index of the log entry preceding new entries.
+    uint64 prev_log_index = 3;
+
+    // Term of the preceding log entry.
+    uint64 prev_log_term = 4;
+
+    // Entries to append.
+    // Empty list means heartbeat.
+    repeated LogEntry entries = 5;
+
+    // Leader's commit index.
+    uint64 leader_commit = 6;
+}
+
+
+// ============================================================
+// APPEND ENTRIES RESPONSE
+// ============================================================
+
+// Response to AppendEntries.
+
+message AppendEntriesResponse {
+
+    // Responding node's current term.
+    uint64 term = 1;
+
+    // Whether the request was successful.
+    bool success = 2;
+
+    // Responding node identifier.
+    string node_id = 3;
+
+    // Highest log index known to be replicated.
+    uint64 match_index = 4;
+
+    // Conflict information for log reconciliation.
+    uint64 conflict_index = 5;
+
+    // Term of the conflicting log entry.
+    uint64 conflict_term = 6;
+}
+
+
+// ============================================================
+// RAFT SERVICE
+// ============================================================
+
+// Internal RPC interface between cluster nodes.
+
+service RaftService {
+
+    // Leader election.
+    rpc RequestVote(RequestVoteRequest)
+        returns (RequestVoteResponse);
+
+    // Heartbeats and log replication.
+    rpc AppendEntries(AppendEntriesRequest)
+        returns (AppendEntriesResponse);
+}

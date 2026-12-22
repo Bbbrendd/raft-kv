@@ -1,68 +1,98 @@
-# Prerequisites
-*.d
 
-# Compiled Object files
-*.slo
-*.lo
-*.o
-*.obj
+# ============================================================
+# BUILD DIRECTORIES
+# ============================================================
 
-# Precompiled Headers
-*.gch
-*.pch
-
-# Linker files
-*.ilk
-
-# Debugger Files
-*.pdb
-
-# Compiled Dynamic libraries
-*.so
-*.dylib
-*.dll
-*.so.*
-
-# Fortran module files
-*.mod
-*.smod
-
-# Compiled Static libraries
-*.lai
-*.la
-*.a
-*.lib
-
-# Executables
-*.exe
-*.out
-*.app
-
-# Build directories
 build/
-Build/
 build-*/
+cmake-build-*/
+out/
+generated/
 
-# CMake generated files
-CMakeFiles/
+# ============================================================
+# CMAKE
+# ============================================================
+
 CMakeCache.txt
+CMakeFiles/
 cmake_install.cmake
 Makefile
-install_manifest.txt
 compile_commands.json
+.ninja_deps
+.ninja_log
+.ninja/
 
-# Temporary files
-*.tmp
+# ============================================================
+# BINARIES
+# ============================================================
+
+*.o
+*.obj
+*.a
+*.so
+*.so.*
+*.dll
+*.dylib
+*.exe
+
+# ============================================================
+# DATA AND PERSISTENCE
+# ============================================================
+
+data/
+*.db
+*.sqlite
+*.wal
 *.log
-*.bak
+
+# ============================================================
+# DOCKER
+# ============================================================
+
+.docker/
+docker-data/
+
+# ============================================================
+# IDE
+# ============================================================
+
+.idea/
+.vscode/
 *.swp
+*.swo
+*~
 
-# vcpkg
-vcpkg_installed/
+# ============================================================
+# OPERATING SYSTEM
+# ============================================================
 
-# debug information files
-*.dwo
+.DS_Store
+Thumbs.db
+Desktop.ini
 
-# test output & cache
+# ============================================================
+# TEMPORARY FILES
+# ============================================================
+
+*.tmp
+*.temp
+*.bak
+*.old
+
+# ============================================================
+# TEST RESULTS
+# ============================================================
+
 Testing/
-.cache/
+test-results/
+coverage/
+*.profraw
+*.profdata
+
+# ============================================================
+# ENVIRONMENT
+# ============================================================
+
+.env
+.env.local
+.env.*.local
