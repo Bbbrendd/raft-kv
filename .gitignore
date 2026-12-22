@@ -96,3 +96,26 @@ coverage/
 .env
 .env.local
 .env.*.local
+
+# Build
+/build/
+/cmake-build-*/
+/CMakeFiles/
+/CMakeCache.txt
+/compile_commands.json
+/Makefile
+/build.ninja
+
+# Generated protobuf / gRPC
+*.pb.cc
+*.pb.h
+*.grpc.pb.cc
+*.grpc.pb.h
+
+# IDE
+.idea/
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db

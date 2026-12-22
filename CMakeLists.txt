@@ -28,7 +28,7 @@ option(RAFT_KV_BUILD_TESTS "Build unit tests" OFF)
 # =============
 
 find_package(Threads REQUIRED)
-find_package(Protobuf REQUIRED)
+find_package(Protobuf CONFIG REQUIRED)
 find_package(gRPC CONFIG REQUIRED)
 
 # ============
@@ -60,24 +60,22 @@ set(PROTO_HDRS
 # PROTOBUF GENERATION
 # ====================
 
+
 add_custom_command(
     OUTPUT
-        ${PROTO_SRCS}
         ${PROTO_HDRS}
+        ${PROTO_SRCS}
 
     COMMAND
         $<TARGET_FILE:protobuf::protoc>
-
-        --proto_path="${PROTO_DIR}"
-        --cpp_out="${GENERATED_DIR}"
-        --grpc_out="${GENERATED_DIR}"
-
+        --proto_path=${PROTO_DIR}
+        --cpp_out=${GENERATED_DIR}
+        --grpc_out=${GENERATED_DIR}
         --plugin=protoc-gen-grpc=$<TARGET_FILE:gRPC::grpc_cpp_plugin>
-
-        "${PROTO_FILE}"
+        ${PROTO_FILE}
 
     DEPENDS
-        "${PROTO_FILE}"
+        ${PROTO_FILE}
         protobuf::protoc
         gRPC::grpc_cpp_plugin
 
@@ -85,6 +83,7 @@ add_custom_command(
 
     VERBATIM
 )
+
 
 add_custom_target(raft_kv_proto
     DEPENDS
