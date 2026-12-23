@@ -30,6 +30,7 @@ option(RAFT_KV_BUILD_TESTS "Build unit tests" OFF)
 find_package(Threads REQUIRED)
 find_package(Protobuf CONFIG REQUIRED)
 find_package(gRPC CONFIG REQUIRED)
+find_package(nlohmann_json CONFIG REQUIRED)
 
 # ============
 # DIRECTORIES
@@ -37,6 +38,9 @@ find_package(gRPC CONFIG REQUIRED)
 
 set(PROTO_DIR "${CMAKE_CURRENT_SOURCE_DIR}/proto")
 set(GENERATED_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
+
+set(PROJECT_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/include")
+set(PROJECT_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/src")
 
 file(MAKE_DIRECTORY "${GENERATED_DIR}")
 
@@ -60,7 +64,6 @@ set(PROTO_HDRS
 # PROTOBUF GENERATION
 # ====================
 
-
 add_custom_command(
     OUTPUT
         ${PROTO_HDRS}
@@ -83,7 +86,6 @@ add_custom_command(
 
     VERBATIM
 )
-
 
 add_custom_target(raft_kv_proto
     DEPENDS
@@ -112,25 +114,24 @@ target_link_libraries(raft_kv_proto_lib PUBLIC
 )
 
 # ===========================
-# PROJECT INCLUDE DIRECTORIES
+# PROJECT SOURCES
 # ===========================
 
-set(PROJECT_INCLUDE_DIR
-    "${CMAKE_CURRENT_SOURCE_DIR}/include"
-)
+set(PROJECT_SOURCES
 
-set(PROJECT_SOURCE_DIR
-    "${CMAKE_CURRENT_SOURCE_DIR}/src"
+    # Main
+    "${PROJECT_SOURCE_DIR}/main.cpp"
+    "${PROJECT_SOURCE_DIR}/raft_node.cpp"
+
+    # Common
+    "${PROJECT_SOURCE_DIR}/common/config.cpp"
+    "${PROJECT_SOURCE_DIR}/common/logger.cpp"
+
 )
 
 # ===============
 # MAIN EXECUTABLE
 # ===============
-
-set(PROJECT_SOURCES
-    "${PROJECT_SOURCE_DIR}/main.cpp"
-    "${PROJECT_SOURCE_DIR}/raft_node.cpp"
-)
 
 if(EXISTS "${PROJECT_SOURCE_DIR}/main.cpp"
    AND EXISTS "${PROJECT_SOURCE_DIR}/raft_node.cpp")
@@ -148,6 +149,7 @@ if(EXISTS "${PROJECT_SOURCE_DIR}/main.cpp"
     target_link_libraries(raft_kv_node PRIVATE
         raft_kv_proto_lib
         Threads::Threads
+        nlohmann_json::nlohmann_json
     )
 
     target_compile_options(raft_kv_node PRIVATE
