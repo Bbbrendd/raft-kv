@@ -113,6 +113,7 @@ target_link_libraries(raft_kv_proto_lib PUBLIC
     gRPC::grpc++
 )
 
+
 # ===========================
 # PROJECT SOURCES
 # ===========================
@@ -126,6 +127,10 @@ set(PROJECT_SOURCES
     # Common
     "${PROJECT_SOURCE_DIR}/common/config.cpp"
     "${PROJECT_SOURCE_DIR}/common/logger.cpp"
+
+    # Raft core
+    "${PROJECT_SOURCE_DIR}/raft/raft_log.cpp"
+    "${PROJECT_SOURCE_DIR}/raft/raft_state.cpp"
 
 )
 
