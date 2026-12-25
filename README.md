@@ -4,24 +4,25 @@ Distributed fault-tolerant Key-Value storage based on the Raft consensus algorit
 
 ## Overview
 
-Raft-KV is a distributed key-value storage system designed to maintain consistent data across multiple nodes.
+Raft-KV is a distributed key-value storage system designed to maintain consistent data across multiple nodes using the Raft consensus algorithm.
 
-The project is built with C++20 and uses gRPC and Protocol Buffers for communication between cluster nodes.
+The project is written in C++20 and uses gRPC and Protocol Buffers for communication between cluster nodes.
 
 The system is designed to provide:
 
 - Leader election.
-- Log replication.
+- Replicated log.
 - Majority-based commit.
 - Persistent storage.
 - Recovery after node failure.
 - Fault tolerance.
+- Distributed key-value operations.
 
 The target cluster consists of 3–5 nodes.
 
 ## Architecture
 
-Each node can have one of three Raft roles:
+Each Raft node can have one of three roles:
 
 - **Follower** — receives log entries and responds to requests.
 - **Candidate** — participates in leader elections.
@@ -29,7 +30,37 @@ Each node can have one of three Raft roles:
 
 Only the leader should accept write operations. Followers replicate the leader's log and apply committed entries.
 
-The Raft implementation is being developed incrementally.
+The Raft implementation is developed incrementally, with individual components implemented and tested before integration.
+
+### Raft Core
+
+The core Raft components are located in `include/raft/` and `src/raft/`.
+
+Currently implemented components:
+
+**RaftState**
+
+Manages the persistent and replicated state required by the Raft protocol:
+
+- Current term.
+- Voted-for candidate.
+- Commit index.
+- Last applied index.
+- Thread-safe state access.
+- Validation of state transitions.
+
+**RaftLog**
+
+Manages the node's Raft log:
+
+- Appending new entries.
+- Retrieving entries by index.
+- Retrieving entries from a specified index.
+- Truncating entries.
+- Getting the last log index and term.
+- Clearing the log.
+
+The current implementation uses an in-memory `std::vector` and sequential log indexes starting at 1. Persistent log storage and snapshot support are planned for later stages.
 
 ## Technology Stack
 
@@ -53,36 +84,118 @@ raft-kv/
 ├── CMakeLists.txt
 ├── Dockerfile
 ├── docker-compose.yml
-├── .gitignore
 ├── README.md
+├── .gitignore
 │
 ├── proto/
 │   └── raft.proto
 │
 ├── include/
-│   ├── common/
-│   │   ├── types.hpp
-│   │   ├── config.hpp
-│   │   └── logger.hpp
+│   ├── raft/
+│   │   ├── raft_node.hpp
+│   │   ├── raft_state.hpp
+│   │   ├── raft_log.hpp
+│   │   ├── election.hpp
+│   │   ├── replication.hpp
+│   │   └── heartbeat.hpp
 │   │
-│   └── cluster/
-│       └── node_config.hpp
+│   ├── kv/
+│   │   ├── kv_store.hpp
+│   │   ├── kv_service.hpp
+│   │   └── kv_types.hpp
+│   │
+│   ├── storage/
+│   │   ├── persistent_storage.hpp
+│   │   ├── log_storage.hpp
+│   │   └── state_storage.hpp
+│   │
+│   ├── network/
+│   │   ├── grpc_server.hpp
+│   │   ├── grpc_client.hpp
+│   │   └── peer_connection.hpp
+│   │
+│   ├── api/
+│   │   ├── http_server.hpp
+│   │   ├── chaos_api.hpp
+│   │   ├── state_api.hpp
+│   │   └── health_api.hpp
+│   │
+│   ├── events/
+│   │   ├── event.hpp
+│   │   ├── event_types.hpp
+│   │   └── event_publisher.hpp
+│   │
+│   ├── cluster/
+│   │   ├── cluster.hpp
+│   │   ├── node_config.hpp
+│   │   └── network_partition.hpp
+│   │
+│   └── common/
+│       ├── config.hpp
+│       ├── logger.hpp
+│       └── types.hpp
 │
 ├── src/
-│   ├── common/
-│   │   ├── config.cpp
-│   │   └── logger.cpp
-│   │
 │   ├── main.cpp
-│   └── raft_node.cpp
+│   │
+│   ├── raft/
+│   │   ├── raft_node.cpp
+│   │   ├── raft_state.cpp
+│   │   ├── raft_log.cpp
+│   │   ├── election.cpp
+│   │   ├── replication.cpp
+│   │   └── heartbeat.cpp
+│   │
+│   ├── kv/
+│   │   ├── kv_store.cpp
+│   │   └── kv_service.cpp
+│   │
+│   ├── storage/
+│   │   ├── persistent_storage.cpp
+│   │   ├── log_storage.cpp
+│   │   └── state_storage.cpp
+│   │
+│   ├── network/
+│   │   ├── grpc_server.cpp
+│   │   ├── grpc_client.cpp
+│   │   └── peer_connection.cpp
+│   │
+│   ├── api/
+│   │   ├── http_server.cpp
+│   │   ├── chaos_api.cpp
+│   │   ├── state_api.cpp
+│   │   └── health_api.cpp
+│   │
+│   ├── events/
+│   │   ├── event.cpp
+│   │   └── event_publisher.cpp
+│   │
+│   ├── cluster/
+│   │   ├── cluster.cpp
+│   │   └── network_partition.cpp
+│   │
+│   └── common/
+│       ├── config.cpp
+│       └── logger.cpp
 │
 ├── tests/
+│   ├── unit/
+│   ├── integration/
+│   └── chaos/
 │
+├── config/
+├── scripts/
 ├── data/
 │
-└── build/                 # Generated build files
-    └── generated/         # Generated Protocol Buffers files
+└── docs/
+    ├── architecture.md
+    ├── raft_algorithm.md
+    ├── grpc_protocol.md
+    ├── storage.md
+    └── api.md
 ```
+
+The structure above represents the planned project architecture. Some directories and files are not implemented yet.
 
 ## Requirements
 
@@ -121,7 +234,13 @@ cmake -S . -B build -G Ninja \
     -DCMAKE_BUILD_TYPE=Debug
 ```
 
-Build:
+Generate Protocol Buffers files:
+
+```bash
+cmake --build build --target raft_kv_proto
+```
+
+Build the project:
 
 ```bash
 cmake --build build
@@ -133,7 +252,7 @@ Generated Protocol Buffers files are placed in:
 build/generated/
 ```
 
-Generated files include:
+Generated files:
 
 ```text
 raft.pb.h
@@ -147,6 +266,8 @@ To clean and rebuild:
 ```bash
 cmake --build build --clean-first
 ```
+
+Generated files are not committed to the repository.
 
 ## Docker
 
@@ -184,7 +305,7 @@ The communication protocol is defined in:
 proto/raft.proto
 ```
 
-The protocol includes the following RPC methods:
+The protocol currently defines two RPC methods:
 
 - `RequestVote`
 - `AppendEntries`
@@ -195,6 +316,13 @@ Used during leader elections.
 
 A candidate requests votes from other nodes to become the leader.
 
+The request contains:
+
+- Candidate's current term.
+- Candidate node ID.
+- Last log index.
+- Last log term.
+
 ### AppendEntries
 
 Used by the leader to:
@@ -202,6 +330,14 @@ Used by the leader to:
 - Send heartbeats.
 - Replicate log entries.
 - Inform followers about committed entries.
+
+The request contains:
+
+- Leader's current term.
+- Leader node ID.
+- Previous log index and term.
+- Entries to replicate.
+- Leader commit index.
 
 ## Common Types and Configuration
 
@@ -219,9 +355,12 @@ They include:
 - Node roles and statuses.
 - KV operation types.
 - Log entries.
+- KV operation results.
 - Node and cluster state structures.
 
-Configuration declarations are located in:
+### Configuration
+
+Configuration declarations:
 
 ```text
 include/common/config.hpp
@@ -244,11 +383,15 @@ The configuration component provides:
 - Configuration validation.
 - JSON configuration loading.
 
-The `RAFT_DATA_DIR` environment variable can be used to override the data directory.
+Configuration is currently loaded using `nlohmann/json`.
+
+The `RAFT_DATA_DIR` environment variable can override the configured data directory.
+
+Although the planned configuration directory uses `.yaml` filenames, YAML parsing has not been implemented.
 
 ## Logging
 
-The logger interface is located in:
+Logger interface:
 
 ```text
 include/common/logger.hpp
@@ -267,16 +410,16 @@ Supported log levels:
 - WARNING
 - ERROR
 
-The logger provides timestamped and thread-safe logging.
+The logger provides timestamped, thread-safe logging.
 
 ## Development Status
 
 ### Completed
 
-- [x] Initial project structure.
-- [x] C++20 and CMake configuration.
-- [x] Docker build configuration.
-- [x] Docker Compose cluster configuration.
+- [x] Initial project infrastructure.
+- [x] C++20 configuration.
+- [x] CMake build configuration.
+- [x] Docker and Docker Compose infrastructure.
 - [x] gRPC and Protocol Buffers integration.
 - [x] Raft RPC protocol definition.
 - [x] Common project types.
@@ -285,41 +428,45 @@ The logger provides timestamped and thread-safe logging.
 - [x] JSON configuration loading.
 - [x] Configuration validation.
 - [x] Logging component.
-- [x] CMake integration of common components.
-- [x] Successful project compilation.
+- [x] RaftState implementation.
+- [x] RaftLog implementation.
 
-### In progress / Planned
+### In Progress / Planned
 
 - [ ] Complete Raft node implementation.
 - [ ] Persistent Raft state.
+- [ ] Persistent log storage.
 - [ ] Leader election.
 - [ ] Randomized election timeouts.
 - [ ] Heartbeat mechanism.
 - [ ] Vote handling.
 - [ ] Log replication.
 - [ ] Majority-based commit.
+- [ ] State machine application.
 - [ ] Key-Value API (GET, PUT, DELETE).
 - [ ] Follower-to-leader request forwarding.
 - [ ] Recovery after node restart.
+- [ ] Snapshot support.
 - [ ] Chaos API.
 - [ ] Cluster event stream.
-- [ ] Automated tests.
+- [ ] Automated unit tests.
+- [ ] Integration tests.
 - [ ] Fault-tolerance and invariant tests.
 
-## Development Approach
+## Development Roadmap
 
 The project is developed incrementally.
 
-Each stage introduces a separate part of the system:
-
 1. Project infrastructure and build configuration.
 2. Common types, configuration and logging.
-3. Raft node foundation.
-4. Leader election and heartbeat mechanism.
-5. Log replication and commit.
-6. Persistent storage and recovery.
-7. Key-Value API.
-8. Chaos API, testing and documentation.
+3. Raft core structures (`RaftState`, `RaftLog`).
+4. Raft node implementation.
+5. Leader election and heartbeat mechanism.
+6. Log replication and majority-based commit.
+7. Persistent storage and recovery.
+8. Key-Value storage and API.
+9. Cluster management and network communication.
+10. Chaos testing, integration testing and documentation.
 
 ## License
 
