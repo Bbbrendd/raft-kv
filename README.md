@@ -60,7 +60,7 @@ Manages the node's Raft log:
 - Getting the last log index and term.
 - Clearing the log.
 
-The current implementation uses an in-memory `std::vector` and sequential log indexes starting at 1. Persistent log storage and snapshot support are planned for later stages.
+The in-memory `RaftLog` uses a `std::vector` and sequential log indexes starting at 1. Persistence is provided separately by the storage layer; integration between the Raft core and persistent storage is a subsequent task. Snapshot support is not implemented yet.
 
 ## Technology Stack
 
@@ -412,6 +412,34 @@ Supported log levels:
 
 The logger provides timestamped, thread-safe logging.
 
+## Persistent Storage
+
+The storage components are located in:
+
+```text
+include/storage/
+├── persistent_storage.hpp
+├── log_storage.hpp
+└── state_storage.hpp
+
+src/storage/
+├── persistent_storage.cpp
+├── log_storage.cpp
+└── state_storage.cpp
+```
+
+The storage layer currently provides:
+
+- `PersistentStorage` — common filesystem operations and atomic file replacement through a temporary file.
+- `LogStorage` — binary serialization and deserialization of Raft log entries.
+- `StateStorage` — binary persistence of the current Raft term and the node's `voted_for` value.
+- Format validation, including file signatures, format versions, data-length checks and checksums.
+- Detection of corrupted or truncated storage files.
+
+The log and state files are stored in the configured data directory as `raft_log.bin` and `raft_state.bin`.
+
+The storage classes are implemented as separate components. Their integration with `RaftState`/`RaftLog`, startup recovery, and crash-durability guarantees still need to be completed and tested. In particular, flushing a C++ stream and renaming a file does not by itself guarantee that data has reached stable storage after a power loss.
+
 ## Development Status
 
 ### Completed
@@ -430,12 +458,18 @@ The logger provides timestamped, thread-safe logging.
 - [x] Logging component.
 - [x] RaftState implementation.
 - [x] RaftLog implementation.
+- [x] Persistent storage base class.
+- [x] Binary Raft log storage.
+- [x] Persistent Raft term and vote storage.
+- [x] Storage-file format validation and checksums.
 
 ### In Progress / Planned
 
 - [ ] Complete Raft node implementation.
-- [ ] Persistent Raft state.
-- [ ] Persistent log storage.
+- [ ] Integrate persistent state storage with `RaftState`.
+- [ ] Integrate persistent log storage with `RaftLog`.
+- [ ] Startup recovery from persisted state and log.
+- [ ] Verify crash consistency and durable writes.
 - [ ] Leader election.
 - [ ] Randomized election timeouts.
 - [ ] Heartbeat mechanism.
@@ -460,13 +494,13 @@ The project is developed incrementally.
 1. Project infrastructure and build configuration.
 2. Common types, configuration and logging.
 3. Raft core structures (`RaftState`, `RaftLog`).
-4. Raft node implementation.
-5. Leader election and heartbeat mechanism.
-6. Log replication and majority-based commit.
-7. Persistent storage and recovery.
-8. Key-Value storage and API.
-9. Cluster management and network communication.
-10. Chaos testing, integration testing and documentation.
+4. Persistent storage components for the Raft log and node state.
+5. Raft node implementation and storage integration.
+6. Leader election and heartbeat mechanism.
+7. Log replication and majority-based commit.
+8. Startup recovery and state-machine application.
+9. Key-Value storage and API.
+10. Cluster management, testing and documentation.
 
 ## License
 
