@@ -124,6 +124,11 @@ set(PROJECT_SOURCES
     "${PROJECT_SOURCE_DIR}/main.cpp"
     "${PROJECT_SOURCE_DIR}/raft_node.cpp"
 
+    # Storage
+    "${PROJECT_SOURCE_DIR}/storage/persistent_storage.cpp"
+    "${PROJECT_SOURCE_DIR}/storage/log_storage.cpp"
+    "${PROJECT_SOURCE_DIR}/storage/state_storage.cpp"
+
     # Common
     "${PROJECT_SOURCE_DIR}/common/config.cpp"
     "${PROJECT_SOURCE_DIR}/common/logger.cpp"
