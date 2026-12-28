@@ -40,7 +40,7 @@ set(PROTO_DIR "${CMAKE_CURRENT_SOURCE_DIR}/proto")
 set(GENERATED_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
 
 set(PROJECT_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/include")
-set(PROJECT_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/src")
+set(RAFT_KV_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/src")
 
 file(MAKE_DIRECTORY "${GENERATED_DIR}")
 
@@ -113,6 +113,61 @@ target_link_libraries(raft_kv_proto_lib PUBLIC
     gRPC::grpc++
 )
 
+# ===========================
+# NETWORK LIBRARY
+# ===========================
+
+set(NETWORK_SOURCES
+    "${RAFT_KV_SOURCE_DIR}/network/peer_connection.cpp"
+    "${RAFT_KV_SOURCE_DIR}/network/grpc_client.cpp"
+    "${RAFT_KV_SOURCE_DIR}/network/grpc_server.cpp"
+)
+
+set(NETWORK_HEADERS
+    "${PROJECT_INCLUDE_DIR}/network/peer_connection.hpp"
+    "${PROJECT_INCLUDE_DIR}/network/grpc_client.hpp"
+    "${PROJECT_INCLUDE_DIR}/network/grpc_server.hpp"
+)
+
+set(NETWORK_FILES_EXIST TRUE)
+
+foreach(FILE IN LISTS NETWORK_SOURCES NETWORK_HEADERS)
+    if(NOT EXISTS "${FILE}")
+        message(WARNING "Network file not found: ${FILE}")
+        set(NETWORK_FILES_EXIST FALSE)
+    endif()
+endforeach()
+
+if(NETWORK_FILES_EXIST)
+
+    add_library(raft_kv_network STATIC
+        ${NETWORK_SOURCES}
+        ${NETWORK_HEADERS}
+    )
+
+    target_include_directories(raft_kv_network PUBLIC
+        "${PROJECT_INCLUDE_DIR}"
+        "${GENERATED_DIR}"
+    )
+
+    target_link_libraries(raft_kv_network PUBLIC
+        raft_kv_proto_lib
+        Threads::Threads
+    )
+
+    target_compile_options(raft_kv_network PRIVATE
+        -Wall
+        -Wextra
+        -Wpedantic
+    )
+
+    message(STATUS "Raft-KV network library enabled.")
+
+else()
+
+    message(STATUS "Network library is not available yet.")
+
+endif()
 
 # ===========================
 # PROJECT SOURCES
@@ -121,30 +176,30 @@ target_link_libraries(raft_kv_proto_lib PUBLIC
 set(PROJECT_SOURCES
 
     # Main
-    "${PROJECT_SOURCE_DIR}/main.cpp"
-    "${PROJECT_SOURCE_DIR}/raft_node.cpp"
+    "${RAFT_KV_SOURCE_DIR}/main.cpp"
+    "${RAFT_KV_SOURCE_DIR}/raft_node.cpp"
 
     # Storage
-    "${PROJECT_SOURCE_DIR}/storage/persistent_storage.cpp"
-    "${PROJECT_SOURCE_DIR}/storage/log_storage.cpp"
-    "${PROJECT_SOURCE_DIR}/storage/state_storage.cpp"
+    "${RAFT_KV_SOURCE_DIR}/storage/persistent_storage.cpp"
+    "${RAFT_KV_SOURCE_DIR}/storage/log_storage.cpp"
+    "${RAFT_KV_SOURCE_DIR}/storage/state_storage.cpp"
 
     # Common
-    "${PROJECT_SOURCE_DIR}/common/config.cpp"
-    "${PROJECT_SOURCE_DIR}/common/logger.cpp"
+    "${RAFT_KV_SOURCE_DIR}/common/config.cpp"
+    "${RAFT_KV_SOURCE_DIR}/common/logger.cpp"
 
     # Raft core
-    "${PROJECT_SOURCE_DIR}/raft/raft_log.cpp"
-    "${PROJECT_SOURCE_DIR}/raft/raft_state.cpp"
-
+    "${RAFT_KV_SOURCE_DIR}/raft/raft_log.cpp"
+    "${RAFT_KV_SOURCE_DIR}/raft/raft_state.cpp"
 )
 
 # ===============
 # MAIN EXECUTABLE
 # ===============
 
-if(EXISTS "${PROJECT_SOURCE_DIR}/main.cpp"
-   AND EXISTS "${PROJECT_SOURCE_DIR}/raft_node.cpp")
+if(EXISTS "${RAFT_KV_SOURCE_DIR}/main.cpp"
+   AND EXISTS "${RAFT_KV_SOURCE_DIR}/raft_node.cpp"
+   AND TARGET raft_kv_network)
 
     add_executable(raft_kv_node
         ${PROJECT_SOURCES}
@@ -152,11 +207,12 @@ if(EXISTS "${PROJECT_SOURCE_DIR}/main.cpp"
 
     target_include_directories(raft_kv_node PRIVATE
         "${PROJECT_INCLUDE_DIR}"
-        "${PROJECT_SOURCE_DIR}"
+        "${RAFT_KV_SOURCE_DIR}"
         "${GENERATED_DIR}"
     )
 
     target_link_libraries(raft_kv_node PRIVATE
+        raft_kv_network
         raft_kv_proto_lib
         Threads::Threads
         nlohmann_json::nlohmann_json
@@ -175,8 +231,8 @@ if(EXISTS "${PROJECT_SOURCE_DIR}/main.cpp"
 else()
 
     message(STATUS
-        "Raft node source files are not created yet. "
-        "Protocol generation is available."
+        "Main Raft node is not available yet. "
+        "Available modules will be built independently."
     )
 
 endif()
@@ -208,5 +264,7 @@ message(STATUS "Version:       ${PROJECT_VERSION}")
 message(STATUS "C++ Standard:  ${CMAKE_CXX_STANDARD}")
 message(STATUS "Proto file:    ${PROTO_FILE}")
 message(STATUS "Generated:     ${GENERATED_DIR}")
+message(STATUS "Build tests:   ${RAFT_KV_BUILD_TESTS}")
+message(STATUS "Network:       ${NETWORK_FILES_EXIST}")
 message(STATUS "Build tests:   ${RAFT_KV_BUILD_TESTS}")
 message(STATUS "========================================")
