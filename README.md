@@ -62,6 +62,45 @@ Manages the node's Raft log:
 
 The in-memory `RaftLog` uses a `std::vector` and sequential log indexes starting at 1. Persistence is provided separately by the storage layer; integration between the Raft core and persistent storage is a subsequent task. Snapshot support is not implemented yet.
 
+### Network Communication
+
+The network module is located in `include/network/` and `src/network/`.
+
+It provides the gRPC communication infrastructure required for communication between Raft cluster nodes.
+
+**PeerConnection**
+
+Represents a connection to another Raft node:
+
+- Stores the peer node ID and address.
+- Creates a gRPC channel.
+- Creates a generated Raft service stub.
+- Checks channel connectivity.
+- Supports waiting for a connection.
+
+**GrpcClient**
+
+Provides a client interface for Raft RPC calls:
+
+- Sends `RequestVote` requests.
+- Sends `AppendEntries` requests.
+- Applies deadlines to RPC calls.
+- Returns gRPC status information to the caller.
+
+**GrpcServer**
+
+Provides the server-side gRPC interface:
+
+- Implements the generated `RaftService`.
+- Handles `RequestVote` RPC calls.
+- Handles `AppendEntries` RPC calls.
+- Delegates RPC processing to registered handlers.
+- Supports starting, stopping and waiting for the server.
+
+The network module is built as a separate static library named `raft_kv_network`. It depends on `raft_kv_proto_lib`, which contains the generated Protocol Buffers and gRPC code.
+
+The network infrastructure is implemented, but integration with the Raft node, election logic and replication logic is still pending.
+
 ## Technology Stack
 
 | Component | Technology |
@@ -110,25 +149,12 @@ raft-kv/
 │   │   └── state_storage.hpp
 │   │
 │   ├── network/
-│   │   ├── grpc_server.hpp
+│   │   ├── peer_connection.hpp
 │   │   ├── grpc_client.hpp
-│   │   └── peer_connection.hpp
-│   │
-│   ├── api/
-│   │   ├── http_server.hpp
-│   │   ├── chaos_api.hpp
-│   │   ├── state_api.hpp
-│   │   └── health_api.hpp
-│   │
-│   ├── events/
-│   │   ├── event.hpp
-│   │   ├── event_types.hpp
-│   │   └── event_publisher.hpp
+│   │   └── grpc_server.hpp
 │   │
 │   ├── cluster/
-│   │   ├── cluster.hpp
-│   │   ├── node_config.hpp
-│   │   └── network_partition.hpp
+│   │   └── node_config.hpp
 │   │
 │   └── common/
 │       ├── config.hpp
@@ -136,15 +162,9 @@ raft-kv/
 │       └── types.hpp
 │
 ├── src/
-│   ├── main.cpp
-│   │
 │   ├── raft/
-│   │   ├── raft_node.cpp
 │   │   ├── raft_state.cpp
-│   │   ├── raft_log.cpp
-│   │   ├── election.cpp
-│   │   ├── replication.cpp
-│   │   └── heartbeat.cpp
+│   │   └── raft_log.cpp
 │   │
 │   ├── kv/
 │   │   ├── kv_store.cpp
@@ -156,23 +176,9 @@ raft-kv/
 │   │   └── state_storage.cpp
 │   │
 │   ├── network/
-│   │   ├── grpc_server.cpp
+│   │   ├── peer_connection.cpp
 │   │   ├── grpc_client.cpp
-│   │   └── peer_connection.cpp
-│   │
-│   ├── api/
-│   │   ├── http_server.cpp
-│   │   ├── chaos_api.cpp
-│   │   ├── state_api.cpp
-│   │   └── health_api.cpp
-│   │
-│   ├── events/
-│   │   ├── event.cpp
-│   │   └── event_publisher.cpp
-│   │
-│   ├── cluster/
-│   │   ├── cluster.cpp
-│   │   └── network_partition.cpp
+│   │   └── grpc_server.cpp
 │   │
 │   └── common/
 │       ├── config.cpp
@@ -195,11 +201,11 @@ raft-kv/
     └── api.md
 ```
 
-The structure above represents the planned project architecture. Some directories and files are not implemented yet.
+The structure above represents the planned project architecture. Some directories and files are not implemented yet. In particular, the main executable entry point and complete Raft node implementation are still pending.
 
 ## Requirements
 
-### Development environment
+### Development Environment
 
 - C++20 compatible compiler.
 - CMake 3.20 or newer.
@@ -211,7 +217,7 @@ The structure above represents the planned project architecture. Some directorie
 - Docker.
 - Docker Compose.
 
-### Installing dependencies on Arch Linux
+### Installing Dependencies on Arch Linux
 
 ```bash
 sudo pacman -S --needed \
@@ -240,10 +246,22 @@ Generate Protocol Buffers files:
 cmake --build build --target raft_kv_proto
 ```
 
-Build the project:
+Build the network module:
+
+```bash
+cmake --build build --target raft_kv_network
+```
+
+Build all currently configured targets:
 
 ```bash
 cmake --build build
+```
+
+Clean and rebuild:
+
+```bash
+cmake --build build --clean-first
 ```
 
 Generated Protocol Buffers files are placed in:
@@ -261,13 +279,18 @@ raft.grpc.pb.h
 raft.grpc.pb.cc
 ```
 
-To clean and rebuild:
+The generated files are not committed to the repository.
 
-```bash
-cmake --build build --clean-first
-```
+### Build Targets
 
-Generated files are not committed to the repository.
+| Target | Description |
+|---|---|
+| `raft_kv_proto` | Generates Protocol Buffers and gRPC sources |
+| `raft_kv_proto_lib` | Static library containing generated protocol code |
+| `raft_kv_network` | Static library containing network communication components |
+| `raft_kv_node` | Planned main executable; requires the Raft node entry-point sources |
+
+The main executable is not available yet because `main.cpp` and `raft_node.cpp` have not been implemented.
 
 ## Docker
 
@@ -440,6 +463,63 @@ The log and state files are stored in the configured data directory as `raft_log
 
 The storage classes are implemented as separate components. Their integration with `RaftState`/`RaftLog`, startup recovery, and crash-durability guarantees still need to be completed and tested. In particular, flushing a C++ stream and renaming a file does not by itself guarantee that data has reached stable storage after a power loss.
 
+## Network Communication
+
+The network module is implemented using gRPC and Protocol Buffers.
+
+Source files:
+
+```text
+include/network/
+├── peer_connection.hpp
+├── grpc_client.hpp
+└── grpc_server.hpp
+
+src/network/
+├── peer_connection.cpp
+├── grpc_client.cpp
+└── grpc_server.cpp
+```
+
+### PeerConnection
+
+Manages a connection to an individual cluster peer.
+
+It provides:
+
+- Peer ID and address management.
+- gRPC channel creation.
+- Raft service stub creation.
+- Connection readiness checks.
+- Connection waiting with a timeout.
+
+### GrpcClient
+
+Provides client-side access to the Raft RPC service.
+
+Supported operations:
+
+- `RequestVote`
+- `AppendEntries`
+
+Each RPC call uses a `grpc::ClientContext` with a configured deadline.
+
+### GrpcServer
+
+Provides the server-side implementation of the Raft RPC service.
+
+It:
+
+- Registers the generated `RaftService`.
+- Accepts incoming `RequestVote` calls.
+- Accepts incoming `AppendEntries` calls.
+- Delegates request handling to application-provided callbacks.
+- Supports server startup, shutdown and waiting.
+
+The server's handlers are expected to be supplied by the Raft node implementation.
+
+The network library is currently independent of the Raft node. Full integration, including request processing, elections and replication, remains planned.
+
 ## Development Status
 
 ### Completed
@@ -462,6 +542,10 @@ The storage classes are implemented as separate components. Their integration wi
 - [x] Binary Raft log storage.
 - [x] Persistent Raft term and vote storage.
 - [x] Storage-file format validation and checksums.
+- [x] PeerConnection implementation.
+- [x] gRPC client implementation.
+- [x] gRPC server implementation.
+- [x] Separate CMake network library target.
 
 ### In Progress / Planned
 
@@ -495,12 +579,13 @@ The project is developed incrementally.
 2. Common types, configuration and logging.
 3. Raft core structures (`RaftState`, `RaftLog`).
 4. Persistent storage components for the Raft log and node state.
-5. Raft node implementation and storage integration.
-6. Leader election and heartbeat mechanism.
-7. Log replication and majority-based commit.
-8. Startup recovery and state-machine application.
-9. Key-Value storage and API.
-10. Cluster management, testing and documentation.
+5. Network communication infrastructure (gRPC client, server and peer connections).
+6. Raft node implementation and storage integration.
+7. Leader election and heartbeat mechanism.
+8. Log replication and majority-based commit.
+9. Startup recovery and state-machine application.
+10. Key-Value storage and API.
+11. Cluster management, testing and documentation.
 
 ## License
 
